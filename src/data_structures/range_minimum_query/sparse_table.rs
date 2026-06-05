@@ -21,7 +21,7 @@ pub enum RangeError {
 }
 
 /// A data structure for efficiently answering range minimum queries on static data.
-pub struct RangeMinimumQuery<T: PartialOrd + Copy> {
+pub struct SparseTableRMQ<T: PartialOrd + Copy> {
     /// The original input data on which range queries are performed.
     data: Vec<T>,
     /// The sparse table for storing preprocessed range minimum information. Each entry
@@ -29,7 +29,7 @@ pub struct RangeMinimumQuery<T: PartialOrd + Copy> {
     sparse_table: Vec<Vec<usize>>,
 }
 
-impl<T: PartialOrd + Copy> RangeMinimumQuery<T> {
+impl<T: PartialOrd + Copy> SparseTableRMQ<T> {
     /// Creates a new `RangeMinimumQuery` instance with the provided input data.
     ///
     /// # Arguments
@@ -39,8 +39,8 @@ impl<T: PartialOrd + Copy> RangeMinimumQuery<T> {
     /// # Returns
     ///
     /// A `RangeMinimumQuery` instance that can be used to perform range minimum queries.
-    pub fn new(input: &[T]) -> RangeMinimumQuery<T> {
-        RangeMinimumQuery {
+    pub fn new(input: &[T]) -> SparseTableRMQ<T> {
+        SparseTableRMQ {
             data: input.to_vec(),
             sparse_table: build_sparse_table(input),
         }
@@ -102,8 +102,8 @@ fn build_sparse_table<T: PartialOrd>(data: &[T]) -> Vec<Vec<usize>> {
     for log_len in 1..=len.ilog2() {
         let mut row = Vec::new();
         for idx in 0..=len - (1 << log_len) {
-            let min_idx_start = sparse_table[sparse_table.len() - 1][idx];
-            let min_idx_end = sparse_table[sparse_table.len() - 1][idx + (1 << (log_len - 1))];
+            let min_idx_start = sparse_table.last().unwrap()[idx];
+            let min_idx_end = sparse_table.last().unwrap()[idx + (1 << (log_len - 1))];
             if data[min_idx_start] < data[min_idx_end] {
                 row.push(min_idx_start);
             } else {
@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn simple_query_tests() {
-        let rmq = RangeMinimumQuery::new(&[1, 3, 6, 123, 7, 235, 3, -4, 6, 2]);
+        let rmq = SparseTableRMQ::new(&[1, 3, 6, 123, 7, 235, 3, -4, 6, 2]);
 
         assert_eq!(rmq.get_range_min(1, 6), Ok(3));
         assert_eq!(rmq.get_range_min(0, 10), Ok(-4));
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn float_query_tests() {
-        let rmq = RangeMinimumQuery::new(&[0.4, -2.3, 0.0, 234.22, 12.2, -3.0]);
+        let rmq = SparseTableRMQ::new(&[0.4, -2.3, 0.0, 234.22, 12.2, -3.0]);
 
         assert_eq!(rmq.get_range_min(0, 6), Ok(-3.0));
         assert_eq!(rmq.get_range_min(0, 4), Ok(-2.3));
